@@ -47,6 +47,13 @@ public class RaisedTerrainTilemap extends DungeonTilemap {
 		}
 
 		int region = (Dungeon.depth-1)/5;
+		//MERGE: Old Temple uses sewers-style grass (see TerrainFeaturesTilemap)
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TempleLevel
+				|| Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TempleNewLevel
+				|| Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TempleChasmLevel
+				|| Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TempleLastLevel) {
+			region = 0;
+		}
 		int regionOffset = region*4;
 
 		if (tile == Terrain.HIGH_GRASS){

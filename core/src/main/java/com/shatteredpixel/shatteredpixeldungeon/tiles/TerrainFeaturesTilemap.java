@@ -71,6 +71,13 @@ public class TerrainFeaturesTilemap extends DungeonTilemap {
 		if (Dungeon.branch == 2 || Dungeon.depth >= 26) {
 			stage = 0;
 		}
+		//MERGE: Old Temple tiles_temple.png already has sewers-style grass; 4.0 picks overlay art by depth (caves) and double-draws
+		if (Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TempleLevel
+				|| Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TempleNewLevel
+				|| Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TempleChasmLevel
+				|| Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TempleLastLevel) {
+			stage = 0;
+		}
 		stage = Math.min(stage, 4);
 		if (tile == Terrain.HIGH_GRASS){
 			if (DungeonTileSheet.getVisualWithAlts(DungeonTileSheet.RAISED_HIGH_GRASS, pos) == DungeonTileSheet.RAISED_HIGH_GRASS_ALT){
