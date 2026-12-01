@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -152,7 +153,7 @@ public class SharpShooterBuff extends Buff implements ActionIndicator.Action {
 
     private void randomlyShootArrow(BowWeapon bow, float delay, boolean isLast) {
         int direction = randomDirection();
-        if (direction == -1 || Dungeon.bullet <= 0) {
+        if (direction == -1 || (Dungeon.isChallenged(Challenges.LIMITED_AMMO) && Dungeon.bullet <= 0)) {
             Dungeon.hero.next();
             return;
         }
@@ -215,7 +216,7 @@ public class SharpShooterBuff extends Buff implements ActionIndicator.Action {
     }
 
     private void arrowBurst(BowWeapon bow, float delay, final int direction, boolean isLast) {
-        if (direction == -1 || Dungeon.bullet <= 0) {
+        if (direction == -1 || (Dungeon.isChallenged(Challenges.LIMITED_AMMO) && Dungeon.bullet <= 0)) {
             Dungeon.hero.next();
             return;
         }
@@ -273,7 +274,7 @@ public class SharpShooterBuff extends Buff implements ActionIndicator.Action {
                     }
                 }
             } else if (weapon instanceof BowWeapon) {
-                if (Dungeon.bullet < shots) shots = Dungeon.bullet;
+                if (Dungeon.isChallenged(Challenges.LIMITED_AMMO) && Dungeon.bullet < shots) shots = Dungeon.bullet;
                 if (shots <= 0) {
                     GLog.w(Messages.get(SharpShooterBuff.class, "no_arrow"));
                     return;

@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
@@ -192,21 +193,24 @@ public class WndBag extends WndTabbed {
 
 		titleWidth = amt_gold.x;
 
-		Image bullet = Icons.get(Icons.BULLET_SML);
-		bullet.x = width - gold.width() - amt_gold.width() - bullet.width() - 3.5f;
-		bullet.y = gold.y;
-		PixelScene.align(bullet);
-		add(bullet);
+		//MERGE: ammo count only shown in the Limited Ammo challenge
+		if (Dungeon.isChallenged(Challenges.LIMITED_AMMO)) {
+			Image bullet = Icons.get(Icons.BULLET_SML);
+			bullet.x = width - gold.width() - amt_gold.width() - bullet.width() - 3.5f;
+			bullet.y = gold.y;
+			PixelScene.align(bullet);
+			add(bullet);
 
-		BitmapText amt_bullet = new BitmapText(Integer.toString(Dungeon.bullet), PixelScene.pixelFont);
-		amt_bullet.hardlight(WHITE);
-		amt_bullet.measure();
-		amt_bullet.x = width - gold.width() - amt_gold.width() - amt_bullet.width() - bullet.width() - 5f;
-		amt_bullet.y = bullet.y;
-		PixelScene.align(amt_bullet);
-		add(amt_bullet);
+			BitmapText amt_bullet = new BitmapText(Integer.toString(Dungeon.bullet), PixelScene.pixelFont);
+			amt_bullet.hardlight(WHITE);
+			amt_bullet.measure();
+			amt_bullet.x = width - gold.width() - amt_gold.width() - amt_bullet.width() - bullet.width() - 5f;
+			amt_bullet.y = bullet.y;
+			PixelScene.align(amt_bullet);
+			add(amt_bullet);
 
-		titleWidth = amt_bullet.x;
+			titleWidth = amt_bullet.x;
+		}
 
 		Image energy = Icons.get(Icons.ENERGY_SML);
 		energy.x = width - energy.width();

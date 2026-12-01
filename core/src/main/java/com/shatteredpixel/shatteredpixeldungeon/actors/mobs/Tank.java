@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.depth;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -48,7 +49,7 @@ public class Tank extends Mob {
 		EXP = 20;
 		maxLvl = 30;
 		
-		lootChance = 1f; //100% drop rate
+		lootChance = Dungeon.isChallenged(Challenges.LIMITED_AMMO) ? 1f : 0f; //MERGE: 100% drop rate, but only in Limited Ammo
 		loot = new BulletBelt();
 
 		properties.add(Property.INORGANIC);

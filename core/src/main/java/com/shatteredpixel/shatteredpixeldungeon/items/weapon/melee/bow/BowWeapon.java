@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.bow;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -143,7 +144,7 @@ public class BowWeapon extends MeleeWeapon {
                 usesTargeting = false;
                 GLog.w(Messages.get(this, "not_equipped"));
             } else {
-                if (Dungeon.bullet <= 0) {
+                if (Dungeon.isChallenged(Challenges.LIMITED_AMMO) && Dungeon.bullet <= 0) { //MERGE: ammo is free outside Limited Ammo
                     usesTargeting = false;
                     GLog.w(Messages.get(this, "no_arrow"));
                 } else {
@@ -390,11 +391,12 @@ public class BowWeapon extends MeleeWeapon {
         }
 
         public void dropArrow(int cell) {
+            if (!Dungeon.isChallenged(Challenges.LIMITED_AMMO)) return; //MERGE: no arrow pickups outside Limited Ammo
             Dungeon.level.drop(new ArrowItem(), cell).sprite.drop(cell);
         }
 
         public void onShoot() {
-            if (useBullet) Dungeon.bullet--;
+            if (useBullet && Dungeon.isChallenged(Challenges.LIMITED_AMMO)) Dungeon.bullet--;
 
             if (Dungeon.hero.buff(PenetrationShotBuff.class) != null) {
                 Dungeon.hero.buff(PenetrationShotBuff.class).detach();
@@ -406,7 +408,7 @@ public class BowWeapon extends MeleeWeapon {
                 Buff.affect(Dungeon.hero, BowMasterSkill.class).shoot();
             }
             if (Dungeon.hero.hasTalent(Talent.SPECTRE_ARROW)) {
-                if (Random.Float() < Dungeon.hero.pointsInTalent(Talent.SPECTRE_ARROW)/6f && useBullet) {
+                if (Random.Float() < Dungeon.hero.pointsInTalent(Talent.SPECTRE_ARROW)/6f && useBullet && Dungeon.isChallenged(Challenges.LIMITED_AMMO)) {
                     Dungeon.bullet++;
                 }
             }
@@ -508,7 +510,7 @@ public class BowWeapon extends MeleeWeapon {
         @Override
         public void detach() {
             super.detach();
-            Dungeon.level.drop(new ArrowItem().quantity(arrows), target.pos).sprite.drop(target.pos);
+            if (Dungeon.isChallenged(Challenges.LIMITED_AMMO)) Dungeon.level.drop(new ArrowItem().quantity(arrows), target.pos).sprite.drop(target.pos);
         }
 
         @Override

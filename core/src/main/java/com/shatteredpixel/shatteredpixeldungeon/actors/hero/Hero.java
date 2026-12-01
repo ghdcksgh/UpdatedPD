@@ -596,9 +596,13 @@ public class Hero extends Char {
 		//temporarily set the hero's weapon to the missile weapon being used
 		//TODO improve this!
 		belongings.thrownWeapon = wep;
+		com.shatteredpixel.shatteredpixeldungeon.items.remains.SpareMagazine.RangedBoost magBoost = buff(com.shatteredpixel.shatteredpixeldungeon.items.remains.SpareMagazine.RangedBoost.class);
+		Talent.UnstableShots unstableShots = buff(Talent.UnstableShots.class);
 		boolean hit = attack( enemy );
 		Invisibility.dispel();
 		belongings.thrownWeapon = null;
+		if (magBoost != null) magBoost.shot(); //MERGE: counts every ranged attack, hit or miss
+		if (unstableShots != null) unstableShots.shot();
 
 		if (hit && subClass == HeroSubClass.GLADIATOR && wasEnemy){
 			Buff.affect( this, Combo.class ).hit( enemy );
@@ -927,6 +931,11 @@ public class Hero extends Char {
 
 		if (!RingOfForce.fightingUnarmed(this)) {
 			dmg = wep.damageRoll( this );
+
+			//MERGE: Spare Magazine boost applies to ranged (missile) weapon damage only
+			if (wep instanceof MissileWeapon && buff(com.shatteredpixel.shatteredpixeldungeon.items.remains.SpareMagazine.RangedBoost.class) != null) {
+				dmg = Math.round(dmg * com.shatteredpixel.shatteredpixeldungeon.items.remains.SpareMagazine.RangedBoost.DAMAGE_MULTI);
+			}
 
 			if (wep instanceof Weapon) {
 				float randomFloat = Random.Float();
@@ -2033,6 +2042,11 @@ public class Hero extends Char {
 		damage = Talent.onAttackProc(this, enemy, damage);
 
 		if (wep != null) {
+			//MERGE: Inscribed Bullets (normal mode) - ranged attacks proc the unstable enchantment
+			if (wep instanceof MissileWeapon && buff(Talent.UnstableShots.class) != null
+					&& !(((MissileWeapon) wep).enchantment instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Unstable)) {
+				damage = new com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Unstable().proc((MissileWeapon) wep, this, enemy, damage);
+			}
 			damage = wep.proc( this, enemy, damage );
 		} else {
 
@@ -2775,8 +2789,8 @@ public class Hero extends Char {
 				Buff.affect(this, Momentum.class).gainStack();
 			}
 
-			if (buff(Talent.RollingTracker.class) != null && belongings.weapon instanceof Gun && Dungeon.bullet > 1 && !((Gun) belongings.weapon).isReloaded()) {
-				Dungeon.bullet --;
+			if (buff(Talent.RollingTracker.class) != null && belongings.weapon instanceof Gun && (Dungeon.bullet > 1 || !Dungeon.isChallenged(Challenges.LIMITED_AMMO)) && !((Gun) belongings.weapon).isReloaded()) {
+				if (Dungeon.isChallenged(Challenges.LIMITED_AMMO)) Dungeon.bullet --; //MERGE: ammo is free unless Limited Ammo is on
 				((Gun)belongings.weapon).manualReload();
 				buff(Talent.RollingTracker.class).detach();
 			}
@@ -2784,9 +2798,9 @@ public class Hero extends Char {
 			if (hasTalent(Talent.QUICK_RELOAD)
 					&& belongings.weapon instanceof Gun
 					&& Random.Float() < 0.03f * pointsInTalent(Talent.QUICK_RELOAD)
-					&& Dungeon.bullet > 1
+					&& (Dungeon.bullet > 1 || !Dungeon.isChallenged(Challenges.LIMITED_AMMO))
 					&& !((Gun) belongings.weapon).isReloaded()) {
-				Dungeon.bullet --;
+				if (Dungeon.isChallenged(Challenges.LIMITED_AMMO)) Dungeon.bullet --;
 				((Gun)belongings.weapon).manualReload();
 			}
 

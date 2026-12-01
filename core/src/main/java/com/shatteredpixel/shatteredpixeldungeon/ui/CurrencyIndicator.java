@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.watabou.noosa.BitmapText;
@@ -147,7 +148,7 @@ public class CurrencyIndicator extends Component {
 			layout();
 		}
 
-		if (Dungeon.bullet != lastBullet) {
+		if (Dungeon.isChallenged(Challenges.LIMITED_AMMO) && Dungeon.bullet != lastBullet) { //MERGE: ammo count only shown in Limited Ammo
 			lastBullet = Dungeon.bullet;
 
 			bullet.text( Integer.toString(lastBullet) );

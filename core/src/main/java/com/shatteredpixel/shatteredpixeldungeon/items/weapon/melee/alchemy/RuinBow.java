@@ -24,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.alchemy;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -181,7 +182,7 @@ public class RuinBow extends BowWeapon implements AlchemyWeapon {
             int penetrations = solidBlocks + Math.max(0, enemiesSeen - 1);
             ammoCost = ammoCostByPenetrations(penetrations);
 
-            if (useBullet && Dungeon.bullet < ammoCost) {
+            if (useBullet && Dungeon.isChallenged(Challenges.LIMITED_AMMO) && Dungeon.bullet < ammoCost) {
                 GLog.w(Messages.get(BowWeapon.class, "no_arrow"));
                 return;
             }
@@ -289,7 +290,7 @@ public class RuinBow extends BowWeapon implements AlchemyWeapon {
         @Override
         public void onShoot() {
 
-            if (useBullet) {
+            if (useBullet && Dungeon.isChallenged(Challenges.LIMITED_AMMO)) {
                 Dungeon.bullet -= ammoCost;
                 if (Dungeon.bullet < 0) Dungeon.bullet = 0;
             }

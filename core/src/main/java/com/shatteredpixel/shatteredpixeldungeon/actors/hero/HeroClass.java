@@ -390,15 +390,19 @@ public enum HeroClass {
 		(hero.belongings.weapon = new AR_T1()).identify();
 		hero.belongings.weapon.activate(hero);
 
-		BulletBelt bulletBelt = new BulletBelt();
-		bulletBelt.quantity(5).collect();
+		//MERGE: starting ammo only in the Limited Ammo challenge
+		BulletBelt bulletBelt = null;
+		if (Dungeon.isChallenged(Challenges.LIMITED_AMMO)) {
+			bulletBelt = new BulletBelt();
+			bulletBelt.quantity(5).collect();
+		}
 
 		PocketKnife pocketKnife = new PocketKnife();
 		pocketKnife.identify().collect();
 
 		Dungeon.quickslot.setSlot(0, hero.belongings.weapon);
 		Dungeon.quickslot.setSlot(1, pocketKnife);
-		Dungeon.quickslot.setSlot(2, bulletBelt);
+		if (bulletBelt != null) Dungeon.quickslot.setSlot(2, bulletBelt);
 
 		new PotionOfHaste().identify();
 		new ScrollOfTeleportation().identify();
@@ -481,8 +485,11 @@ public enum HeroClass {
 		PocketKnife pocketKnife = new PocketKnife();
 		pocketKnife.identify().collect();
 
-		BulletBelt bulletBelt = new BulletBelt();
-		bulletBelt.quantity(3).collect();
+		BulletBelt bulletBelt = null;
+		if (Dungeon.isChallenged(Challenges.LIMITED_AMMO)) {
+			bulletBelt = new BulletBelt();
+			bulletBelt.quantity(3).collect();
+		}
 
 		ArrowBag arrowBag = new ArrowBag();
 		arrowBag.collect();
@@ -490,7 +497,7 @@ public enum HeroClass {
 		Dungeon.quickslot.setSlot(0, hero.belongings.weapon);
 		Dungeon.quickslot.setSlot(1, pocketKnife);
 		Dungeon.quickslot.setSlot(2, arrowBag);
-		Dungeon.quickslot.setSlot(3, bulletBelt);
+		if (bulletBelt != null) Dungeon.quickslot.setSlot(3, bulletBelt);
 
 		new ScrollOfMagicMapping().identify();
 		new PotionOfHaste().identify();
