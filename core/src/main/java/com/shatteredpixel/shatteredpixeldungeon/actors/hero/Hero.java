@@ -374,6 +374,9 @@ public class Hero extends Char {
 			strBonus += (int)Math.floor(STR * (0.03f + 0.05f*pointsInTalent(Talent.STRONGMAN)));
 		}
 
+		//MERGE: Old Amulet (Cleric) - the Saint's Prayer asks for the body's strength
+		if (HolyTome.hasTitle(this, HolyTome.Title.SAINTS_PRAYER)) strBonus -= 4;
+
 		return STR + strBonus;
 	}
 
@@ -891,8 +894,15 @@ public class Hero extends Char {
 			if (STR() < belongings.armor().STRReq()){
 				armDr -= 2*(belongings.armor().STRReq() - STR());
 			}
+			//MERGE: Old Amulet (Cleric) - the Fallen Cleric draws more protection from cursed armor
+			if (belongings.armor().cursed && HolyTome.hasTitle(this, HolyTome.Title.FALLEN_CLERIC)){
+				armDr = Math.round(armDr * 1.2f);
+			}
 			if (armDr > 0) dr += armDr;
 		}
+		//MERGE: ancient seal ward adds the armor value of a typical armor of this region, on top of the worn armor
+		com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal.AncientWard ward = buff(com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal.AncientWard.class);
+		if (ward != null) dr += ward.roll();
 		if (belongings.weapon() != null && !RingOfForce.fightingUnarmed(this))  {
 			int wepDr = Random.NormalIntRange( 0 , belongings.weapon().defenseFactor( this ) );
 			if (STR() < ((Weapon)belongings.weapon()).STRReq()){
@@ -921,6 +931,9 @@ public class Hero extends Char {
 		ReinforcedArmor.ReinforcedArmorTracker reArmor = buff(ReinforcedArmor.ReinforcedArmorTracker.class);
 		if (reArmor != null)  dr += reArmor.blockingRoll();
 
+		//MERGE: Old Amulet (Cleric) - the Holy Inquisitor leaves their flesh exposed
+		if (HolyTome.hasTitle(this, HolyTome.Title.INQUISITOR)) dr = Math.max(0, dr - 3);
+
 		return dr;
 	}
 	
@@ -931,6 +944,11 @@ public class Hero extends Char {
 
 		if (!RingOfForce.fightingUnarmed(this)) {
 			dmg = wep.damageRoll( this );
+
+			//MERGE: Old Sheath - damage grows with the turns spent sheathed
+			if (wep instanceof MeleeWeapon) {
+				dmg = Math.round(dmg * com.shatteredpixel.shatteredpixeldungeon.items.Sheath.ancientDamageFactor(this));
+			}
 
 			//MERGE: Spare Magazine boost applies to ranged (missile) weapon damage only
 			if (wep instanceof MissileWeapon && buff(com.shatteredpixel.shatteredpixeldungeon.items.remains.SpareMagazine.RangedBoost.class) != null) {
@@ -971,6 +989,10 @@ public class Hero extends Char {
 				&& (buff(Recharging.class) != null || buff(ArtifactRecharge.class) != null)){
 			dmg = Math.round(dmg * (1.025f + .025f*pointsInTalent(Talent.WEAPON_RECHARGING)));
 		}
+
+		//MERGE: Old Amulet (Cleric) - the tome's title changes how the hero fights
+		dmg = Math.round(dmg * HolyTome.damageFactor(this,
+				RingOfForce.fightingUnarmed(this) ? null : belongings.attackingWeapon()));
 
 		if (dmg < 0) dmg = 0;
 		return dmg;
@@ -2329,6 +2351,14 @@ public class Hero extends Char {
 			buff(Sheath.CertainCrit.class).hit();
 		}
 
+		//MERGE: Old Amulet (Cleric) - the Holy Inquisitor drains blood from their melee hits
+		if (HolyTome.hasTitle(this, HolyTome.Title.INQUISITOR)
+				&& !(belongings.attackingWeapon() instanceof MissileWeapon)
+				&& damage > 0 && enemy.isAlive()){
+			int drain = Math.min(enemy.HP, damage) / 2;
+			if (drain > 0) heal(drain);
+		}
+
 		return damage;
 	}
 	
@@ -3006,7 +3036,7 @@ public class Hero extends Char {
 		}
 		
 		if (levelUp) {
-			
+
 			if (sprite != null) {
 				GLog.newLine();
 				GLog.p( Messages.get(this, "new_level") );

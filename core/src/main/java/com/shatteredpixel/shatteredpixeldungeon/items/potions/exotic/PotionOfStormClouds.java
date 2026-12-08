@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.StormCloud;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ThunderCloud;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GeyserTrap;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
@@ -71,17 +72,15 @@ public class PotionOfStormClouds extends ExoticPotion {
 
 	@Override
 	public void potionProc(Hero hero, Char enemy, float damage) {
-		GeyserTrap geyser = new GeyserTrap();
-		geyser.pos = enemy.pos;
-		geyser.source = this;
-
-		int heroPos = hero == null ? enemy.pos : hero.pos;
-		if (heroPos != enemy.pos){
-			Ballistica aim = new Ballistica(heroPos, enemy.pos, Ballistica.STOP_TARGET);
-			if (aim.path.size() > aim.dist+1) {
-				geyser.centerKnockBackDirection = aim.path.get(aim.dist + 1);
+		int cell = enemy.pos;
+		int centerVolume = 60;
+		for (int i : PathFinder.NEIGHBOURS8){
+			if (!Dungeon.level.solid[cell+i]){
+				GameScene.add( Blob.seed( cell+i, 60, ThunderCloud.class ) );
+			} else {
+				centerVolume += 60;
 			}
 		}
-		geyser.activate();
+		GameScene.add( Blob.seed( cell, centerVolume, ThunderCloud.class ) );
 	}
 }

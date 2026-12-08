@@ -110,6 +110,13 @@ public class Blandfruit extends Food {
 
 		}
 
+		//MERGE: Old Amulet (Cleric) - the Holy Inquisitor cannot stomach a sunfruit
+		if (action.equals( AC_EAT ) && potionAttrib instanceof PotionOfHealing
+				&& com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome.blocksHealing(hero)) {
+			GLog.w( Messages.get(com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome.class, "healing_blocked"));
+			return;
+		}
+
 		super.execute(hero, action);
 
 		if (action.equals( AC_EAT ) && potionAttrib != null){

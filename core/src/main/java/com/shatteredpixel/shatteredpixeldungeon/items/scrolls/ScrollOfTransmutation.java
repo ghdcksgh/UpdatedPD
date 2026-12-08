@@ -98,6 +98,10 @@ public class ScrollOfTransmutation extends InventoryScroll {
 		} else if (item instanceof Scroll) {
 			return item != this || item.quantity() > 1 || identifiedByUse;
 
+		//MERGE: a titled holy tome can have its title rerolled, unique though it is
+		} else if (item instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome) {
+			return ((com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome) item).title != null;
+
 		//all non-unique artifacts (no holy tome or cloak of shadows, basically)
 		} else if (item instanceof Artifact) {
 			return !item.unique;
@@ -197,6 +201,12 @@ public class ScrollOfTransmutation extends InventoryScroll {
 			return changePill((Pill) item);
 		} else if (item instanceof Runestone) {
 			return changeStone((Runestone) item);
+		} else if (item instanceof com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome
+				&& ((com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome) item).title != null) {
+			//MERGE: reroll the tome's title, as with the huntress's transformed bow
+			((com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome) item).rollTitle();
+			return item;
+
 		} else if (item instanceof Artifact) {
 			Artifact a = changeArtifact( (Artifact)item );
 			if (a == null){

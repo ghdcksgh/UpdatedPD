@@ -57,6 +57,11 @@ public class PotionOfHealing extends Potion {
 	}
 
 	public static void heal( Char ch ){
+		//MERGE: Old Amulet (Cleric) - the Holy Inquisitor cannot be healed by potions
+		if (ch == Dungeon.hero && com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome.blocksHealing(Dungeon.hero)){
+			GLog.w(Messages.get(com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome.class, "healing_blocked"));
+			return;
+		}
 		if (ch == Dungeon.hero && Dungeon.isChallenged(Challenges.NO_HEALING)){
 			pharmacophobiaProc(Dungeon.hero);
 		} else {

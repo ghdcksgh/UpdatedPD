@@ -125,6 +125,10 @@ public abstract class ShieldBuff extends Buff {
 				if (buff.shielding() <= 0) continue;
 				damage = buff.absorbDamage(damage);
 				if (buff.shielding() <= 0){
+					//MERGE: ancient broken seal reacts to its shield breaking
+					if (buff instanceof com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal.WarriorShield) {
+						((com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal.WarriorShield) buff).onBroken();
+					}
 					if (target instanceof Hero && ((Hero) target).hasTalent(Talent.PROVOKED_ANGER)){
 						Buff.affect(target, Talent.ProvokedAngerTracker.class, 5f);
 					}

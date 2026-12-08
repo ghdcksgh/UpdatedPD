@@ -763,6 +763,9 @@ public class Armor extends EquipableItem {
 
 		if (seal != null) {
 			info += "\n\n" + Messages.get(Armor.class, "seal_attached", seal.maxShield(tier, level()));
+			if (seal.ancient) {
+				info += "\n\n" + Messages.get(BrokenSeal.class, "ancient_desc", (int)BrokenSeal.AncientWard.DURATION);
+			}
 		}
 		
 		return info;

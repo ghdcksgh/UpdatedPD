@@ -13,6 +13,12 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Flare;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Transmuting;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
+import com.shatteredpixel.shatteredpixeldungeon.items.Sheath;
+import com.shatteredpixel.shatteredpixeldungeon.items.GammaRayGun;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MedicKit;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.ArrowBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
@@ -165,6 +171,43 @@ public class OldAmulet extends Item {
             return changeMachete((Machete)item);
         } else if (item instanceof KnightsShield) {
             return changeShield();
+        } else if (item instanceof BrokenSeal) {
+            //MERGE: Warrior - the seal's broken shield now grants temporary armor
+            ((BrokenSeal) item).ancient = true;
+            return item;
+        } else if (item instanceof Armor && ((Armor) item).checkSeal() != null) {
+            ((Armor) item).checkSeal().ancient = true;
+            return item;
+        } else if (item instanceof MagesStaff) {
+            //MERGE: Mage - twin staffs, and a second (empty) staff to equip as a second weapon
+            return changeStaff((MagesStaff) item);
+        } else if (item instanceof Ring) {
+            //MERGE: Rogue - the ring is now active from the inventory
+            ((Ring) item).oldRing = true;
+            if (Dungeon.hero != null && !item.isEquipped(Dungeon.hero) && Dungeon.hero.belongings.backpack.contains(item)) {
+                ((Ring) item).activate(Dungeon.hero);
+            }
+            return item;
+        } else if (item instanceof Sheath) {
+            //MERGE: Samurai - damage builds up while sheathed
+            ((Sheath) item).ancient = true;
+            return item;
+        } else if (item instanceof MedicKit) {
+            //MERGE: Medic - faster, uncapped medic kit that only spends what it needs
+            ((MedicKit) item).oldKit = true;
+            return item;
+        } else if (item instanceof GammaRayGun) {
+            //MERGE: Medic - ray gun with selectable venom/flame/frost modes
+            ((GammaRayGun) item).oldGun = true;
+            return item;
+        } else if (item instanceof HolyTome) {
+            //MERGE: Cleric - the tome takes one of five titles at random
+            ((HolyTome) item).rollTitle();
+            return item;
+        } else if (item instanceof ArrowBag) {
+            //MERGE: Archer - the quiver keeps its infused potions permanently
+            ((ArrowBag) item).makeOld();
+            return item;
         } else {
             return null;
         }
@@ -237,6 +280,18 @@ public class OldAmulet extends Item {
         newBow.enchantHardened = bow.enchantHardened;
 
         return newBow;
+    }
+
+    private static MagesStaff changeStaff(MagesStaff staff) {
+        staff.twin = true;
+        MagesStaff second = new MagesStaff();
+        second.twin = true;
+        second.identify();
+        second.cursedKnown = true;
+        if (!second.collect()) {
+            Dungeon.level.drop(second, Dungeon.hero.pos).sprite.drop();
+        }
+        return staff;
     }
 
     private static Gun changeGun(Gun gun) {
@@ -399,16 +454,25 @@ public class OldAmulet extends Item {
         public boolean itemSelectable(Item item) {
             if (!item.isIdentified()) return false;
             switch (Dungeon.hero.heroClass) {
+                case MEDIC:
+                    return (item instanceof MedicKit && !((MedicKit) item).oldKit)
+                            || (item instanceof GammaRayGun && !((GammaRayGun) item).oldGun);
+                case ARCHER:
+                    return item instanceof ArrowBag && !((ArrowBag) item).oldQuiver;
+                case CLERIC:
+                    return item instanceof HolyTome && ((HolyTome) item).title == null;
                 case WARRIOR: default:
-                    return item instanceof BrokenSeal;
+                    return (item instanceof BrokenSeal && !((BrokenSeal) item).ancient)
+                            || (item instanceof Armor && ((Armor) item).checkSeal() != null && !((Armor) item).checkSeal().ancient);
                 case MAGE:
-                    return item instanceof MagesStaff;
+                    return item instanceof MagesStaff && !((MagesStaff) item).twin;
                 case ROGUE:
-                    return item instanceof Ring;
+                    return item instanceof Ring && !((Ring) item).oldRing;
                 case HUNTRESS:
                     return item instanceof SpiritBow;
-                case DUELIST:
                 case SAMURAI:
+                    return item instanceof Sheath && !((Sheath) item).ancient;
+                case DUELIST:
                     return item instanceof MeleeWeapon && !(item instanceof MagesStaff) && !(item instanceof Gun);
                 case GUNNER:
                     return item instanceof Gun;

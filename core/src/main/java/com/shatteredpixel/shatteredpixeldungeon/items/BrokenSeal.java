@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Berserk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HoldFast;
@@ -69,6 +70,9 @@ public class BrokenSeal extends Item {
 	}
 
 	private Armor.Glyph glyph;
+
+	//MERGE: Old Amulet effect - when the seal's shield is broken by damage, the armor value of the typical armor tier of this region is gained for a short time
+	public boolean ancient = false;
 
 	public boolean canTransferGlyph(){
 		if (glyph == null){
@@ -195,6 +199,9 @@ public class BrokenSeal extends Item {
 			info += "\n\n" + Messages.get(this, "inscribed", glyph.name());
 			info += " " + glyph.desc();
 		}
+		if (ancient){
+			info += "\n\n" + Messages.get(this, "ancient_desc", (int)AncientWard.DURATION);
+		}
 		return info;
 	}
 
@@ -231,17 +238,71 @@ public class BrokenSeal extends Item {
 	};
 
 	private static final String GLYPH = "glyph";
+	private static final String ANCIENT = "ancient";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(GLYPH, glyph);
+		bundle.put(ANCIENT, ancient);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		glyph = (Armor.Glyph)bundle.get(GLYPH);
+		ancient = bundle.getBoolean(ANCIENT);
+	}
+
+	//MERGE: temporary armor from an ancient seal whose shield just broke
+	public static class AncientWard extends com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff {
+
+		public static final float DURATION = 20f;
+
+		{
+			type = buffType.POSITIVE;
+			announced = true;
+		}
+
+		//the armor tier typically found in this region: leather(2) in the sewers up to plate(5) from the city on
+		public static int wardTier(){
+			return Math.min(5, 2 + (Dungeon.depth-1)/5);
+		}
+
+		//armor value of an armor of the ward tier at the same upgrade level as the worn armor, added on top of the worn armor
+		public int roll(){
+			if (Dungeon.isChallenged(com.shatteredpixel.shatteredpixeldungeon.Challenges.NO_ARMOR)) return 0;
+			Armor worn = Dungeon.hero.belongings.armor();
+			int lvl = worn != null ? worn.buffedLvl() : 0;
+			int max = wardTier() * (2 + lvl);
+			int min = lvl >= max ? lvl - max : lvl;
+			return com.watabou.utils.Random.NormalIntRange(Math.max(0, min), Math.max(0, max));
+		}
+
+		@Override
+		public int icon() {
+			return BuffIndicator.SEAL_SHIELD;
+		}
+
+		@Override
+		public void tintIcon(Image icon) {
+			icon.hardlight(1f, 0.8f, 0.3f);
+		}
+
+		@Override
+		public float iconFadePercent() {
+			return Math.max(0, (DURATION - visualcooldown()) / DURATION);
+		}
+
+		@Override
+		public String toString() {
+			return Messages.get(this, "name");
+		}
+
+		@Override
+		public String desc() {
+			return Messages.get(this, "desc", wardTier(), dispTurns());
+		}
 	}
 
 	public static class WarriorShield extends ShieldBuff {
@@ -343,6 +404,17 @@ public class BrokenSeal extends Item {
 			
 			spend(TICK);
 			return true;
+		}
+
+		//MERGE: called when damage fully depletes the shield
+		public void onBroken() {
+			if (target instanceof Hero) {
+				Armor worn = ((Hero) target).belongings.armor();
+				BrokenSeal sealItem = worn != null ? worn.checkSeal() : null;
+				if (sealItem != null && sealItem.ancient) {
+					Buff.prolong(target, AncientWard.class, AncientWard.DURATION);
+				}
+			}
 		}
 
 		public synchronized void activate() {

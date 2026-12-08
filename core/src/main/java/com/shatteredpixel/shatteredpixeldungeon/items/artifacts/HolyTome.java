@@ -64,6 +64,75 @@ public class HolyTome extends Artifact {
 		bones = false;
 	}
 
+	//MERGE: Old Amulet effect (Cleric) - the tome takes one of five titles, each with its own
+	//blessing and price. The title is permanent, the tome cannot be dropped, and a Scroll of
+	//Transmutation rerolls the title.
+	public enum Title {
+		FALLEN_CLERIC, PILGRIM, INQUISITOR, PALADIN, SAINTS_PRAYER
+	}
+
+	public Title title = null;
+
+	public static Title titleOf(Hero hero) {
+		if (hero == null || hero.belongings == null) return null;
+		HolyTome tome = hero.belongings.getItem(HolyTome.class);
+		return tome != null ? tome.title : null;
+	}
+
+	public static boolean hasTitle(Hero hero, Title title) {
+		return titleOf(hero) == title;
+	}
+
+	//the Holy Inquisitor pays for their vampirism: no healing potions, sungrass or sunfruit
+	public static boolean blocksHealing(Hero hero) {
+		return hasTitle(hero, Title.INQUISITOR);
+	}
+
+	//the Fallen Cleric can take cursed gear off freely, though its penalties still apply
+	public static boolean freesCurses(Hero hero) {
+		return hasTitle(hero, Title.FALLEN_CLERIC);
+	}
+
+	public Title rollTitle() {
+		Title rolled = title;
+		while (rolled == title) {
+			rolled = com.watabou.utils.Random.element(Title.values());
+		}
+		title = rolled;
+		return title;
+	}
+
+	public String titleName() {
+		return title == null ? null : Messages.get(HolyTome.class, "title_" + title.name() + "_name");
+	}
+
+	//how the hero's title changes an attack's damage; wep is null when they fight unarmed
+	public static float damageFactor(Hero hero, com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon wep) {
+		Title title = titleOf(hero);
+		if (title == null) return 1f;
+		switch (title) {
+			case PILGRIM:
+				return wep instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon ? 0.5f : 1.2f;
+			case PALADIN:
+				if (wep == null) return 6f;
+				if (wep instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.alchemy.HolySword) return 1.5f;
+				return 0.8f;
+			case FALLEN_CLERIC:
+				return wep instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon
+						&& ((com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon) wep).cursed ? 1.2f : 1f;
+			case SAINTS_PRAYER:
+				return wep instanceof com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.alchemy.UnholyBible ? 1.5f : 1f;
+			default:
+				return 1f;
+		}
+	}
+
+	//the Saint's Prayer empowers the damage of the tome's own spells
+	public static float spellDamageFactor(Object src) {
+		if (src instanceof ClericSpell && hasTitle(Dungeon.hero, Title.SAINTS_PRAYER)) return 1.5f;
+		return 1f;
+	}
+
 	public static final String AC_CAST = "CAST";
 
 	@Override
@@ -73,6 +142,11 @@ public class HolyTome extends Artifact {
 				&& !cursed
 				&& hero.buff(MagicImmune.class) == null) {
 			actions.add(AC_CAST);
+		}
+		//MERGE: a titled tome is bound to its bearer
+		if (title != null) {
+			actions.remove(AC_DROP);
+			actions.remove(AC_THROW);
 		}
 		return actions;
 	}
@@ -243,7 +317,19 @@ public class HolyTome extends Artifact {
 		}
 	}
 
+	@Override
+	public String desc() {
+		String desc = super.desc();
+		//MERGE: Old Amulet effect - the tome's title
+		if (title != null) {
+			desc += "\n\n" + Messages.get(this, "title_desc", titleName(),
+					Messages.get(this, "title_" + title.name() + "_desc"));
+		}
+		return desc;
+	}
+
 	private static final String QUICK_CLS = "quick_cls";
+	private static final String TITLE = "title";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
@@ -251,11 +337,17 @@ public class HolyTome extends Artifact {
 		if (quickSpell != null) {
 			bundle.put(QUICK_CLS, quickSpell.getClass());
 		}
+		if (title != null) {
+			bundle.put(TITLE, title.name());
+		}
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
+		if (bundle.contains(TITLE)){
+			title = Title.valueOf(bundle.getString(TITLE));
+		}
 		if (bundle.contains(QUICK_CLS)){
 			Class quickCls = bundle.getClass(QUICK_CLS);
 			for (ClericSpell spell : ClericSpell.getAllSpells()){
