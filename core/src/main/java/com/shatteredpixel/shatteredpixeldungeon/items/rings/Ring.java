@@ -199,6 +199,29 @@ public class Ring extends KindofMisc {
 		}
 	}
 	
+	//MERGE: Old Amulet effect - an old ring is active while it is carried in the inventory, no need to equip it
+	public boolean oldRing = false;
+
+	@Override
+	public boolean collect( com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag container ) {
+		if (super.collect( container )) {
+			if (oldRing && container.owner instanceof Hero && !isEquipped( (Hero) container.owner )) {
+				activate( container.owner );
+			}
+			return true;
+		}
+		return false;
+	}
+
+	@Override
+	public void onDetach() {
+		super.onDetach();
+		if (oldRing && buff != null && !(Dungeon.hero != null && isEquipped( Dungeon.hero ))) {
+			buff.detach();
+			buff = null;
+		}
+	}
+
 	public void activate( Char ch ) {
 		if (buff != null){
 			buff.detach();
@@ -215,6 +238,11 @@ public class Ring extends KindofMisc {
 			if (buff != null) {
 				buff.detach();
 				buff = null;
+			}
+
+			//MERGE: an old ring unequipped into the backpack stays active
+			if (oldRing && hero.belongings.backpack.contains(this)) {
+				activate(hero);
 			}
 
 			return true;
@@ -245,6 +273,7 @@ public class Ring extends KindofMisc {
 	
 	@Override
 	public String name() {
+		if (oldRing) return Messages.get(Ring.class, "old_ring");
 		return isKnown() ? super.name() : Messages.get(Ring.class, gem);
 	}
 
@@ -275,6 +304,10 @@ public class Ring extends KindofMisc {
 			
 		}
 		
+		if (oldRing) {
+			desc += "\n\n" + Messages.get(Ring.class, "old_ring_desc");
+		}
+
 		if (isKnown()) {
 			desc += "\n\n" + statsInfo();
 
@@ -391,17 +424,20 @@ public class Ring extends KindofMisc {
 	}
 
 	private static final String LEVELS_TO_ID    = "levels_to_ID";
+	private static final String OLD_RING        = "old_ring";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( LEVELS_TO_ID, levelsToID );
+		bundle.put( OLD_RING, oldRing );
 	}
 
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		levelsToID = bundle.getFloat( LEVELS_TO_ID );
+		oldRing = bundle.getBoolean( OLD_RING );
 	}
 	
 	public void onHeroGainExp( float levelPercent, Hero hero ){

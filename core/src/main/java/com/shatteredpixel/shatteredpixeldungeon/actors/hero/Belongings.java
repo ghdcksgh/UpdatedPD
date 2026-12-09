@@ -210,6 +210,11 @@ public class Belongings implements Iterable<Item> {
 		secondWep = (KindOfWeapon) bundle.get(SECOND_WEP);
 		if (secondWep() != null)    secondWep().activate(owner);
 
+		//MERGE: old rings (Old Amulet) are active from the backpack
+		for (Item i : backpack.items) {
+			if (i instanceof Ring && ((Ring) i).oldRing) ((Ring) i).activate(owner);
+		}
+
 		bundleRestoring = false;
 	}
 

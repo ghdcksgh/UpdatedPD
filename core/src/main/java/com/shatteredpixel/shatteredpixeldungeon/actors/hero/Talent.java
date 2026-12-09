@@ -25,6 +25,7 @@ import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.level;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
@@ -1155,6 +1156,41 @@ public enum Talent {
 	//gunner talent's buff
 	public static class SpeedyMoveTracker extends Buff{};
 	public static class RollingTracker extends FlavourBuff{};
+	//Inscribed Bullets (normal mode): the next X ranged attacks proc the unstable enchantment
+	public static class UnstableShots extends Buff {
+		{
+			type = buffType.POSITIVE;
+			announced = true;
+		}
+
+		private int attacksLeft = 0;
+
+		public void add(int amount) { attacksLeft += amount; }
+
+		//called once for each ranged attack the hero makes, hit or miss
+		public void shot() {
+			attacksLeft--;
+			if (attacksLeft <= 0) detach();
+		}
+
+		private static final String ATTACKS_LEFT = "attacksLeft";
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put(ATTACKS_LEFT, attacksLeft);
+		}
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			attacksLeft = bundle.getInt(ATTACKS_LEFT);
+		}
+
+		@Override public int icon() { return BuffIndicator.WEAPON; }
+		@Override public void tintIcon(Image icon) { icon.hardlight(0xAA66FF); }
+		@Override public String iconTextDisplay() { return String.valueOf(attacksLeft); }
+		@Override public String toString() { return Messages.get(this, "name"); }
+		@Override public String desc() { return Messages.get(this, "desc", attacksLeft); }
+	}
 	public static class HonorableShotTracker extends FlavourBuff{};
 	public static class SkillfulRunnerCooldown extends FlavourBuff{
 		public int icon() { return BuffIndicator.TIME; }
@@ -1494,6 +1530,10 @@ public enum Talent {
 	}
 
 	public String desc(boolean metamorphed){
+		//MERGE: Inscribed Bullets grants unstable-enchanted shots outside the Limited Ammo challenge
+		if (this == INSCRIBED_BULLET && !Challenges.limitedAmmoForDisplay()) {
+			return Messages.get(this, name() + ".desc_unstable");
+		}
 		if (metamorphed){
 			String metaDesc = Messages.get(this, name() + ".meta_desc");
 			if (!metaDesc.equals(Messages.NO_TEXT_FOUND)){
@@ -2008,9 +2048,15 @@ public enum Talent {
 		}
 		if (hero.hasTalent(Talent.INSCRIBED_BULLET)) {
 			//collects 5/10 bullet
-			BulletItem bulletItem = new BulletItem();
-			bulletItem.quantity((int)(factor * 5 * hero.pointsInTalent(Talent.INSCRIBED_BULLET)));
-			bulletItem.doPickUp(hero);
+			int amount = (int)(factor * 5 * hero.pointsInTalent(Talent.INSCRIBED_BULLET));
+			if (Dungeon.isChallenged(Challenges.LIMITED_AMMO)) {
+				BulletItem bulletItem = new BulletItem();
+				bulletItem.quantity(amount);
+				bulletItem.doPickUp(hero);
+			} else {
+				//MERGE: ammo is free outside Limited Ammo, so the same amount is granted as ranged attacks with the unstable enchantment
+				if (amount > 0) Buff.affect(hero, UnstableShots.class).add(amount);
+			}
 		}
 		if (hero.hasTalent(Talent.INSCRIBED_LETHALITY)) {
 			Buff.affect(hero, Sheath.CertainCrit.class).set((int)(factor * hero.pointsInTalent(Talent.INSCRIBED_LETHALITY)));

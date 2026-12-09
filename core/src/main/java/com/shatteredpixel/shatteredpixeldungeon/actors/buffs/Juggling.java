@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -59,7 +60,7 @@ public class Juggling extends Buff implements ActionIndicator.Action {
             MissileWeapon polled = weapons.poll();
             if (polled != null) {
                 if (polled instanceof BowWeapon.Arrow) {
-                    new ArrowItem().doPickUp(hero, hero.pos);
+                    if (Dungeon.isChallenged(Challenges.LIMITED_AMMO)) new ArrowItem().doPickUp(hero, hero.pos);
                 } else {
                     polled.doPickUp(hero, hero.pos);
                 }
@@ -226,13 +227,13 @@ public class Juggling extends Buff implements ActionIndicator.Action {
     }
 
     public static void kill() {
-        if (Dungeon.hero.subClass == HeroSubClass.JUGGLER && Dungeon.bullet > 1 && Dungeon.hero.hasTalent(Talent.HABITUAL_HAND)) {
+        if (Dungeon.hero.subClass == HeroSubClass.JUGGLER && (Dungeon.bullet > 1 || !Dungeon.isChallenged(Challenges.LIMITED_AMMO)) && Dungeon.hero.hasTalent(Talent.HABITUAL_HAND)) {
             for (int i = 0; i < Dungeon.hero.pointsInTalent(Talent.HABITUAL_HAND); i++) {
-                if (Dungeon.bullet <= 0) break;
+                if (Dungeon.isChallenged(Challenges.LIMITED_AMMO) && Dungeon.bullet <= 0) break;
                 BowWeapon.Arrow arrow = getBow().knockArrow();
                 arrow.useBullet = false;
                 Buff.affect(Dungeon.hero, Juggling.class).juggle(Dungeon.hero, arrow, false);
-                Dungeon.bullet--;
+                if (Dungeon.isChallenged(Challenges.LIMITED_AMMO)) Dungeon.bullet--;
             }
             Item.updateQuickslot();
         }
@@ -248,16 +249,16 @@ public class Juggling extends Buff implements ActionIndicator.Action {
 
     public static void move() {
         if (Dungeon.hero.subClass == HeroSubClass.JUGGLER
-                && Dungeon.bullet > 1
+                && (Dungeon.bullet > 1 || !Dungeon.isChallenged(Challenges.LIMITED_AMMO))
                 && Dungeon.hero.hasTalent(Talent.TOUR_PERFORMANCE)
                 && Random.Float() < 0.01f*Dungeon.hero.pointsInTalent(Talent.TOUR_PERFORMANCE)) {
 
-            if (Dungeon.bullet <= 0) return;
+            if (Dungeon.isChallenged(Challenges.LIMITED_AMMO) && Dungeon.bullet <= 0) return;
 
             BowWeapon.Arrow arrow = getBow().knockArrow();
             arrow.useBullet = false;
             Buff.affect(Dungeon.hero, Juggling.class).juggle(Dungeon.hero, arrow, false);
-            Dungeon.bullet--;
+            if (Dungeon.isChallenged(Challenges.LIMITED_AMMO)) Dungeon.bullet--;
             Item.updateQuickslot();
         }
     }

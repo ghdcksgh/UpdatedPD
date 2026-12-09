@@ -38,6 +38,42 @@ public class Sheath extends Item {
 
     public static final String AC_USE	= "USE";
 
+    //MERGE: Old Amulet effect - the longer the weapon stays sheathed, the stronger the next melee attack
+    public boolean ancient = false;
+    public static final float DAMAGE_PER_TURN = 0.10f;
+    public static final float MAX_DAMAGE_BONUS = 1.00f;
+
+    @Override
+    public String info() {
+        String info = super.info();
+        if (ancient) {
+            info += "\n\n" + Messages.get(this, "ancient_desc", Math.round(DAMAGE_PER_TURN*100), Math.round(MAX_DAMAGE_BONUS*100));
+        }
+        return info;
+    }
+
+    private static final String ANCIENT = "ancient";
+
+    @Override
+    public void storeInBundle(Bundle bundle) {
+        super.storeInBundle(bundle);
+        bundle.put(ANCIENT, ancient);
+    }
+
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        ancient = bundle.getBoolean(ANCIENT);
+    }
+
+    //damage multiplier for the hero's next melee attack, based on turns spent sheathed
+    public static float ancientDamageFactor(Hero hero) {
+        Sheathing sheathing = hero.buff(Sheathing.class);
+        Sheath sheath = hero.belongings.getItem(Sheath.class);
+        if (sheathing == null || sheath == null || !sheath.ancient) return 1f;
+        return 1f + Math.min(MAX_DAMAGE_BONUS, DAMAGE_PER_TURN * sheathing.turns);
+    }
+
     {
         image = ItemSpriteSheet.SHEATH;
         defaultAction = AC_USE;
@@ -100,6 +136,16 @@ public class Sheath extends Item {
         }
 
         public int pos = -1;
+        public int turns = 0;
+
+        @Override
+        public String iconTextDisplay() {
+            Sheath sheath = hero != null ? hero.belongings.getItem(Sheath.class) : null;
+            if (sheath != null && sheath.ancient) {
+                return "+" + Math.round(Math.min(MAX_DAMAGE_BONUS, DAMAGE_PER_TURN * turns) * 100) + "%";
+            }
+            return "";
+        }
 
         @Override
         public boolean attachTo(Char target) {
@@ -140,6 +186,7 @@ public class Sheath extends Item {
             if (pos != target.pos || !(hero.belongings.weapon instanceof MeleeWeapon)) {
                 detach();
             } else {
+                turns++;
                 spend(TICK);
             }
             return true;
@@ -166,11 +213,13 @@ public class Sheath extends Item {
         }
 
         private static final String POS = "pos";
+        private static final String TURNS = "turns";
         private static final String CAN_DASH = "canDash";
         @Override
         public void storeInBundle(Bundle bundle) {
             super.storeInBundle(bundle);
             bundle.put( POS, pos );
+            bundle.put( TURNS, turns );
             bundle.put( CAN_DASH, (hero.subClass == HeroSubClass.MASTER && hero.buff(DashAttackCooldown.class) == null) );
         }
 
@@ -178,6 +227,7 @@ public class Sheath extends Item {
         public void restoreFromBundle(Bundle bundle) {
             super.restoreFromBundle(bundle);
             pos = bundle.getInt( POS );
+            turns = bundle.getInt( TURNS );
 
             if (bundle.getBoolean(CAN_DASH)) {
                 ActionIndicator.setAction(this);
@@ -196,6 +246,11 @@ public class Sheath extends Item {
 
         @Override
         public String desc() {
+            Sheath sheath = hero != null ? hero.belongings.getItem(Sheath.class) : null;
+            if (sheath != null && sheath.ancient) {
+                return Messages.get(this, "desc") + "\n\n" + Messages.get(this, "desc_ancient",
+                        Math.round(Math.min(MAX_DAMAGE_BONUS, DAMAGE_PER_TURN * turns) * 100));
+            }
             return Messages.get(this, "desc");
         }
 

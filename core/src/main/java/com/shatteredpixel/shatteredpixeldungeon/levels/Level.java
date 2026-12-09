@@ -272,7 +272,8 @@ public abstract class Level implements Bundlable {
 			}
 			if ( Dungeon.beltNeeded() ) {
 				Dungeon.LimitedDrops.BULLET_BELT.drop();
-				addItemToSpawn( new BulletBelt());
+				//MERGE: ammo only exists in the Limited Ammo challenge (drop counter still advances to keep generation stable)
+				if (Dungeon.isChallenged(Challenges.LIMITED_AMMO)) addItemToSpawn( new BulletBelt());
 			}
 
 			if (Dungeon.depth > 1) {

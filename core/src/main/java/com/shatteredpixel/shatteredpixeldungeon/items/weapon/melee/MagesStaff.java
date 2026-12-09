@@ -84,6 +84,9 @@ public class MagesStaff extends MeleeWeapon {
 		bones = false;
 	}
 
+	//MERGE: Old Amulet effect - twin staffs can be equipped in the secondary weapon slot like a Champion's second weapon
+	public boolean twin = false;
+
 	public MagesStaff() {
 		wand = null;
 	}
@@ -226,6 +229,7 @@ public class MagesStaff extends MeleeWeapon {
 			if (container.owner != null) {
 				applyWandChargeBuff(container.owner);
 			}
+			if (twin) syncTwin();
 			return true;
 		} else {
 			return false;
@@ -269,6 +273,7 @@ public class MagesStaff extends MeleeWeapon {
 		this.wand = wand;
 		wand.levelKnown = wand.curChargeKnown = true;
 		updateWand(false);
+		syncTwin();
 		wand.curCharges = Math.min(wand.maxCharges, wand.curCharges+oldStaffcharges);
 		if (owner != null){
 			applyWandChargeBuff(owner);
@@ -326,6 +331,7 @@ public class MagesStaff extends MeleeWeapon {
 		super.upgrade( enchant );
 
 		updateWand(true);
+		syncTwin();
 
 		return this;
 	}
@@ -335,8 +341,30 @@ public class MagesStaff extends MeleeWeapon {
 		super.degrade();
 
 		updateWand(false);
+		syncTwin();
 
 		return this;
+	}
+
+	//MERGE: Old Amulet effect - twin staffs share their upgrades, both are always at the higher level
+	private static boolean syncingTwin = false;
+	public void syncTwin(){
+		if (!twin || syncingTwin || Dungeon.hero == null) return;
+		MagesStaff other = null;
+		for (Item i : Dungeon.hero.belongings){
+			if (i != this && i instanceof MagesStaff && ((MagesStaff) i).twin){
+				other = (MagesStaff) i;
+				break;
+			}
+		}
+		if (other == null) return;
+		syncingTwin = true;
+		try {
+			while (other.level() < level()) other.upgrade();
+			while (this.level() < other.level()) this.upgrade();
+		} finally {
+			syncingTwin = false;
+		}
 	}
 	
 	public void updateWand(boolean levelled){
@@ -380,6 +408,10 @@ public class MagesStaff extends MeleeWeapon {
 			}
 		}
 
+		if (twin){
+			info += "\n\n" + Messages.get(this, "twin_desc");
+		}
+
 		return info;
 	}
 
@@ -394,17 +426,20 @@ public class MagesStaff extends MeleeWeapon {
 	}
 
 	private static final String WAND = "wand";
+	private static final String TWIN = "twin";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(WAND, wand);
+		bundle.put(TWIN, twin);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		wand = (Wand) bundle.get(WAND);
+		twin = bundle.getBoolean(TWIN);
 		if (wand != null) {
 			wand.maxCharges = Math.min(wand.maxCharges + 1, 10);
 		}

@@ -47,7 +47,11 @@ public class Sungrass extends Plant {
 	public void activate( Char ch ) {
 		
 		if (ch != null){
-			if (ch instanceof Hero && (((Hero) ch).subClass == HeroSubClass.WARDEN || ((Hero) ch).subClass == HeroSubClass.RESEARCHER)) {
+			//MERGE: Old Amulet (Cleric) - the Holy Inquisitor draws no healing from sungrass
+			if (ch == Dungeon.hero && com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome.blocksHealing(Dungeon.hero)) {
+				com.shatteredpixel.shatteredpixeldungeon.utils.GLog.w(
+						com.shatteredpixel.shatteredpixeldungeon.messages.Messages.get(com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome.class, "healing_blocked"));
+			} else if (ch instanceof Hero && (((Hero) ch).subClass == HeroSubClass.WARDEN || ((Hero) ch).subClass == HeroSubClass.RESEARCHER)) {
 				Buff.affect(ch, Healing.class).setHeal(ch.HT, 0, 1);
 			} else {
 				Buff.affect(ch, Health.class).boost(ch.HT);

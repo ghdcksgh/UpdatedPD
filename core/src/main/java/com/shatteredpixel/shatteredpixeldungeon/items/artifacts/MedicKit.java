@@ -47,6 +47,10 @@ public class MedicKit extends Artifact {
     public static final String AC_USE = "USE";
     public static final String AC_ADD = "ADD";
 
+    //MERGE: Old Amulet effect - charges faster, has no cap, and a use only spends the charge needed to heal
+    public boolean oldKit = false;
+    public static final float OLD_KIT_CHARGE_MULTI = 2f;
+
     public static ArrayList<String> immuneList = new ArrayList<>();
     static {
         immuneList.add(Messages.get(Cripple.class, "name"));
@@ -78,7 +82,11 @@ public class MedicKit extends Artifact {
     }
 
     private int healAmt() {
-        int healing = Math.round(charge * (this.level()+1) * 0.5f);
+        return healFor(charge);
+    }
+
+    private int healFor(int chargeUsed) {
+        int healing = Math.round(chargeUsed * (this.level()+1) * 0.5f);
         if (Dungeon.isChallenged(Challenges.NO_HEALING)) healing = Math.round(healing * 0.33f);
         return healing;
     }
@@ -100,12 +108,29 @@ public class MedicKit extends Artifact {
             GLog.w(Messages.get(this, "no_charge"));
             return;
         }
+        int heal = healAmt();
+        int chargeUsed = charge;
+        if (oldKit) {
+            //only spend what is needed to heal the missing health, like the waterskin
+            int missing = hero.HT - hero.HP;
+            if (missing <= 0) {
+                GLog.w(Messages.get(this, "full_hp"));
+                return;
+            }
+            float perCharge = (this.level()+1) * 0.5f * (Dungeon.isChallenged(Challenges.NO_HEALING) ? 0.33f : 1f);
+            chargeUsed = Math.min(charge, (int)Math.ceil(missing / perCharge));
+            heal = Math.min(missing, healFor(chargeUsed));
+            if (heal < 1) {
+                GLog.w(Messages.get(this, "no_charge"));
+                return;
+            }
+        }
         Healing healing = Buff.affect(hero, Healing.class);
-        healing.setHeal(healAmt(), 0.25f, 0, true);
+        healing.setHeal(heal, 0.25f, 0, true);
         hero.sprite.operate(hero.pos);
         hero.spendAndNext(Actor.TICK);
         Sample.INSTANCE.play(Assets.Sounds.DRINK);
-        charge = 0;
+        charge -= chargeUsed;
         updateQuickslot();
     }
 
@@ -121,6 +146,9 @@ public class MedicKit extends Artifact {
 
         if (!cursed && isEquipped( Dungeon.hero )) {
             info += "\n\n" + Messages.get(this, "use_desc", healAmt());
+        }
+        if (oldKit) {
+            info += "\n\n" + Messages.get(this, "old_kit_desc", Math.round(OLD_KIT_CHARGE_MULTI));
         }
 
         return info;
@@ -155,7 +183,8 @@ public class MedicKit extends Artifact {
 
     public void charge(Hero hero, float amount) {
         float chargeAmt = amount * RingOfEnergy.artifactChargeMultiplier(hero);
-        if (charge + chargeAmt >= hero.HT) {
+        if (oldKit) chargeAmt *= OLD_KIT_CHARGE_MULTI;
+        if (!oldKit && charge + chargeAmt >= hero.HT) {
             chargeAmt = hero.HT-charge; //can't charge over the hero's max HP
         }
         if (cursed) chargeAmt = 0;
@@ -245,6 +274,20 @@ public class MedicKit extends Artifact {
             onUpgrade(upgrade, item);
         }
     };
+
+    private static final String OLD_KIT = "old_kit";
+
+    @Override
+    public void storeInBundle(com.watabou.utils.Bundle bundle) {
+        super.storeInBundle(bundle);
+        bundle.put(OLD_KIT, oldKit);
+    }
+
+    @Override
+    public void restoreFromBundle(com.watabou.utils.Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        oldKit = bundle.getBoolean(OLD_KIT);
+    }
 
     @Override
     public int value() {

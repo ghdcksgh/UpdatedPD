@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.building;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -67,7 +68,7 @@ public class Cannon extends Building {
             @Override
             public void call() {
                 int bulletReq = Dungeon.hero.pointsInTalent(Talent.CANNON) > 2 ? 3 : 6;
-                if (Dungeon.bullet < bulletReq) {
+                if (Dungeon.isChallenged(Challenges.LIMITED_AMMO) && Dungeon.bullet < bulletReq) {
                     GLog.w(Messages.get(Cannon.class, "no_bullet"));
                     return;
                 }
@@ -166,7 +167,7 @@ public class Cannon extends Building {
                 CellEmitter.center(Cannon.this.pos).burst(BlastParticle.FACTORY, 4);
                 Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.7f, 0.3f);
                 Sample.INSTANCE.play(Assets.Sounds.HIT_CRUSH, 0.7f, 0.2f);
-                Dungeon.bullet -= bulletReq;
+                if (Dungeon.isChallenged(Challenges.LIMITED_AMMO)) Dungeon.bullet -= bulletReq;
                 Item.updateQuickslot();
             }
         }

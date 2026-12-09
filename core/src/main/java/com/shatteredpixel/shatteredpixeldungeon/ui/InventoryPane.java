@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
@@ -356,7 +357,7 @@ public class InventoryPane extends Component {
 
 			bulletTxt.text(Integer.toString(Dungeon.bullet));
 			bulletTxt.measure();
-			bulletTxt.visible = bullet.visible = true;
+			bulletTxt.visible = bullet.visible = Dungeon.isChallenged(Challenges.LIMITED_AMMO); //MERGE
 		} else {
 			promptTxt.text(selector.textPrompt());
 			promptTxt.visible = true;

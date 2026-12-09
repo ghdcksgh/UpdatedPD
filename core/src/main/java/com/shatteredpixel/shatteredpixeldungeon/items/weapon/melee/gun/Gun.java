@@ -4,6 +4,7 @@ import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -301,6 +302,17 @@ public class Gun extends MeleeWeapon {
 
 	public void reload() {
 		onReload();
+
+		//MERGE: without the Limited Ammo challenge, reloading is free of stored bullets (it still costs the reload time)
+		if (!Dungeon.isChallenged(Challenges.LIMITED_AMMO)) {
+			quickReload();
+			hero.busy();
+			hero.sprite.operate(hero.pos);
+			Sample.INSTANCE.play(Assets.Sounds.UNLOCK);
+			hero.spendAndNext(reloadTime(hero));
+			GLog.i(Messages.get(this, "reload"));
+			return;
+		}
 
 		if (Dungeon.bullet < shotPerShoot()) {
 			if (hero.heroClass == HeroClass.DUELIST) {

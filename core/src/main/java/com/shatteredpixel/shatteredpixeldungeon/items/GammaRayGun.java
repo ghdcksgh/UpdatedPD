@@ -56,6 +56,18 @@ public class GammaRayGun extends Item {
     }
 
     private static final String AC_USE = "USE";
+    private static final String AC_MODE = "MODE";
+
+    //MERGE: Old Amulet effect - the gun can switch between venom, flame and frost rays (takes 1 turn)
+    public boolean oldGun = false;
+    public static final int MODE_VENOM = 0;
+    public static final int MODE_FLAME = 1;
+    public static final int MODE_FROST = 2;
+    public int mode = MODE_VENOM;
+
+    private String modeName(int m) {
+        return Messages.get(this, "mode_" + m);
+    }
 
     private float powerMulti() {
         float multi = 1f;
@@ -72,6 +84,7 @@ public class GammaRayGun extends Item {
     public ArrayList<String> actions(Hero hero ) {
         ArrayList<String> actions = super.actions( hero );
         actions.add(AC_USE);
+        if (oldGun) actions.add(AC_MODE);
         return actions;
     }
 
@@ -85,30 +98,31 @@ public class GammaRayGun extends Item {
             curUser = hero;
             curItem = this;
             GameScene.selectCell(shooter);
-        }
-    }
-
-    @Override
-    public ItemSprite.Glowing glowing() {
-        if (hero != null) {
-            GammaRayWarning buff = hero.buff(GammaRayWarning.class);
-            if (buff != null) {
-                if (buff.getDuration() > 7+hero.pointsInTalent(Talent.HIGH_POWER)) {
-                    return WHITE_FAST;
-                } else {
-                    return WHITE_SLOW;
+        } else if (action.equals(AC_MODE)) {
+            GameScene.show(new com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions(new ItemSprite(this),
+                    Messages.titleCase(name()),
+                    Messages.get(this, "mode_select", modeName(mode)),
+                    modeName(MODE_VENOM), modeName(MODE_FLAME), modeName(MODE_FROST)) {
+                @Override
+                protected void onSelect(int index) {
+                    if (index < 0 || index > 2 || index == mode) return;
+                    mode = index;
+                    GLog.p(Messages.get(GammaRayGun.class, "mode_changed", modeName(mode)));
+                    Dungeon.hero.sprite.operate(Dungeon.hero.pos);
+                    Dungeon.hero.spendAndNext(Actor.TICK);
+                    updateQuickslot();
                 }
-            } else {
-                return null;
-            }
-        } else {
-            return null;
+            });
         }
     }
 
     @Override
     public String info() {
         String info = super.info();
+
+        if (oldGun) {
+            info += "\n\n" + Messages.get(this, "old_gun_desc", modeName(mode));
+        }
 
         if (hero != null) {
             GammaRayWarning buff = hero.buff(GammaRayWarning.class);
@@ -139,9 +153,21 @@ public class GammaRayGun extends Item {
                     Char ch = Actor.findChar(beam.collisionPos);
                     if (ch != null) {
                         if (ch.alignment == Char.Alignment.ENEMY) {
-                            Buff.affect(ch, Poison.class).set( Math.round((3f + 2f*Dungeon.depth / 3f) * powerMulti()) );
-                            if (Dungeon.level.heroFOV[ch.pos]) {
-                                CellEmitter.center( ch.pos ).burst( PoisonParticle.SPLASH, 3 );
+                            if (oldGun && mode == MODE_FLAME) {
+                                Buff.affect(ch, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning.class).reignite(ch, Math.round(4f * powerMulti()));
+                                if (Dungeon.level.heroFOV[ch.pos]) {
+                                    CellEmitter.center( ch.pos ).burst( com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle.FACTORY, 4 );
+                                }
+                            } else if (oldGun && mode == MODE_FROST) {
+                                Buff.prolong(ch, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill.class, Math.round(5f * powerMulti()));
+                                if (Dungeon.level.heroFOV[ch.pos]) {
+                                    CellEmitter.center( ch.pos ).burst( com.shatteredpixel.shatteredpixeldungeon.effects.particles.SnowParticle.FACTORY, 6 );
+                                }
+                            } else {
+                                Buff.affect(ch, Poison.class).set( Math.round((3f + 2f*Dungeon.depth / 3f) * powerMulti()) );
+                                if (Dungeon.level.heroFOV[ch.pos]) {
+                                    CellEmitter.center( ch.pos ).burst( PoisonParticle.SPLASH, 3 );
+                                }
                             }
                             if (curUser.hasTalent(Talent.RADIATION)) {
                                 Buff.affect(ch, RadioactiveMutation.class).set(6-curUser.pointsInTalent(Talent.RADIATION));

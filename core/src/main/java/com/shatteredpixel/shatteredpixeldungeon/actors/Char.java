@@ -1001,6 +1001,9 @@ public abstract class Char extends Actor {
 			return;
 		}
 
+		//MERGE: Old Amulet (Cleric) - the Saint's Prayer empowers the tome's spells
+		if (dmg > 0) dmg = Math.round(dmg * com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome.spellDamageFactor(src));
+
 		if (!(src instanceof LifeLink || src instanceof Hunger) && buff(LifeLink.class) != null){
 			HashSet<LifeLink> links = buffs(LifeLink.class);
 			for (LifeLink link : links.toArray(new LifeLink[0])){
