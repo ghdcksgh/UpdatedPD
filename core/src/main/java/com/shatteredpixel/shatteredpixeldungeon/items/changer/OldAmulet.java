@@ -175,9 +175,6 @@ public class OldAmulet extends Item {
             //MERGE: Warrior - the seal's broken shield now grants temporary armor
             ((BrokenSeal) item).ancient = true;
             return item;
-        } else if (item instanceof Armor && ((Armor) item).checkSeal() != null) {
-            ((Armor) item).checkSeal().ancient = true;
-            return item;
         } else if (item instanceof MagesStaff) {
             //MERGE: Mage - twin staffs, and a second (empty) staff to equip as a second weapon
             return changeStaff((MagesStaff) item);
@@ -462,8 +459,8 @@ public class OldAmulet extends Item {
                 case CLERIC:
                     return item instanceof HolyTome && ((HolyTome) item).title == null;
                 case WARRIOR: default:
-                    return (item instanceof BrokenSeal && !((BrokenSeal) item).ancient)
-                            || (item instanceof Armor && ((Armor) item).checkSeal() != null && !((Armor) item).checkSeal().ancient);
+                    //the seal is transformed on its own, so it has to be detached from the armor first
+                    return item instanceof BrokenSeal && !((BrokenSeal) item).ancient;
                 case MAGE:
                     return item instanceof MagesStaff && !((MagesStaff) item).twin;
                 case ROGUE:
